@@ -1,0 +1,1952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0a0b1e" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Neon Rail Sudoku" />
+  <title>MIDNIGHT EXPRESS // Pixel Neon Sudoku</title>
+
+  <!-- Pixel Fonts from Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&family=Silkscreen:wght@400;700&family=VT323&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-deep: #0a0b1e;
+      --bg-cabin: #131636;
+      --bg-panel: #191d47;
+      --neon-cyan: #00f5d4;
+      --neon-pink: #ff2a85;
+      --neon-amber: #ffb703;
+      --neon-lavender: #c77dff;
+      --text-main: #eef2ff;
+      --text-muted: #8b95c9;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Silkscreen', monospace;
+      image-rendering: pixelated;
+    }
+
+    .font-pixel-title {
+      font-family: 'Press Start 2P', monospace;
+    }
+
+    .font-pixel-ui {
+      font-family: 'Silkscreen', monospace;
+    }
+
+    .font-pixel-mono {
+      font-family: 'VT323', monospace;
+    }
+
+    /* Fullscreen Parallax Train Window Canvas */
+    #skyline-canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      display: block;
+      image-rendering: pixelated;
+    }
+
+    /* Subtle CRT / Train Window Scanline & Vignette Overlay */
+    .window-overlay {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 1;
+      background:
+        radial-gradient(circle at 50% 45%, rgba(19, 22, 54, 0.15) 0%, rgba(10, 11, 30, 0.72) 100%),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.02) 0px,
+          rgba(255, 255, 255, 0.02) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+    }
+
+    /* Cabin Console Container with gentle rhythmic train sway */
+    @keyframes trainSway {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      25% { transform: translateY(-1px) rotate(0.12deg); }
+      50% { transform: translateY(0.5px) rotate(0deg); }
+      75% { transform: translateY(-1.2px) rotate(-0.12deg); }
+    }
+
+    .cabin-console {
+      animation: trainSway 2.4s infinite ease-in-out;
+      background: linear-gradient(180deg, rgba(19, 22, 54, 0.92) 0%, rgba(12, 14, 38, 0.96) 100%);
+      border: 3px solid #2c336b;
+      box-shadow:
+        0 0 0 2px #090a1a,
+        0 0 28px rgba(0, 245, 212, 0.18),
+        inset 0 0 20px rgba(255, 183, 3, 0.08);
+    }
+
+    @media (min-width: 640px) {
+      .cabin-console {
+        border-radius: 14px;
+        border-width: 4px;
+        box-shadow:
+          0 0 0 3px #090a1a,
+          0 20px 50px rgba(0, 0, 0, 0.8),
+          0 0 35px rgba(0, 245, 212, 0.22),
+          inset 0 1px 0 rgba(255, 183, 3, 0.35);
+      }
+    }
+
+    /* Pixel Button Styling */
+    .px-btn {
+      position: relative;
+      border: 2px solid #3c468a;
+      background: #1b204d;
+      color: #eef2ff;
+      box-shadow: 0 3px 0 #090b1f;
+      transition: transform 0.06s steps(2), box-shadow 0.06s steps(2), border-color 0.12s;
+      cursor: pointer;
+    }
+
+    .px-btn:hover:not(:disabled) {
+      border-color: var(--neon-cyan);
+      background: #232a63;
+    }
+
+    .px-btn:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 #090b1f;
+    }
+
+    .px-btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .px-btn-cyan {
+      border-color: #00b89f;
+      background: #0d3b49;
+      color: #00f5d4;
+      box-shadow: 0 3px 0 #061c24, 0 0 10px rgba(0, 245, 212, 0.25);
+    }
+
+    .px-btn-pink {
+      border-color: #c91865;
+      background: #421134;
+      color: #ff6eab;
+      box-shadow: 0 3px 0 #1f0618, 0 0 10px rgba(255, 42, 133, 0.25);
+    }
+
+    .px-btn-amber {
+      border-color: #cc8e00;
+      background: #3d2c0b;
+      color: #ffd166;
+      box-shadow: 0 3px 0 #1c1303, 0 0 10px rgba(255, 183, 3, 0.22);
+    }
+
+    /* Sudoku 9x9 Grid & Crisp Box Dividers */
+    .sudoku-board {
+      display: grid;
+      grid-template-columns: repeat(9, minmax(0, 1fr));
+      grid-template-rows: repeat(9, minmax(0, 1fr));
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      background-color: #0b0d24;
+      border: 3px solid var(--neon-cyan);
+      box-shadow: 0 0 16px rgba(0, 245, 212, 0.28), inset 0 0 12px rgba(0, 0, 0, 0.6);
+    }
+
+    .sudoku-cell {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-right: 1px solid #262c5e;
+      border-bottom: 1px solid #262c5e;
+      cursor: pointer;
+      transition: background-color 0.08s linear;
+      overflow: hidden;
+    }
+
+    /* Thick 3x3 Neon Box Dividers */
+    .sudoku-cell[data-col="2"],
+    .sudoku-cell[data-col="5"] {
+      border-right: 2.5px solid #ff2a85;
+    }
+    .sudoku-cell[data-col="8"] {
+      border-right: none;
+    }
+    .sudoku-cell[data-row="2"],
+    .sudoku-cell[data-row="5"] {
+      border-bottom: 2.5px solid #ff2a85;
+    }
+    .sudoku-cell[data-row="8"] {
+      border-bottom: none;
+    }
+
+    /* Cell States */
+    .cell-peer {
+      background-color: rgba(45, 55, 118, 0.45);
+    }
+    .cell-same-num {
+      background-color: rgba(0, 245, 212, 0.22);
+    }
+    .cell-selected {
+      background-color: rgba(255, 42, 133, 0.34) !important;
+      box-shadow: inset 0 0 0 2px #00f5d4;
+    }
+    .cell-error {
+      background-color: rgba(255, 42, 133, 0.38) !important;
+      animation: errorShake 0.22s steps(2);
+    }
+
+    @keyframes errorShake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-2px); }
+      75% { transform: translateX(2px); }
+    }
+
+    @keyframes neonPop {
+      0% { transform: scale(0.5); opacity: 0.2; }
+      70% { transform: scale(1.18); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .val-pop {
+      animation: neonPop 0.16s steps(3) forwards;
+    }
+
+    /* Mini 3x3 Pencil Notes Grid */
+    .notes-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      grid-template-rows: repeat(3, 1fr);
+      width: 100%;
+      height: 100%;
+      padding: 1px;
+      pointer-events: none;
+    }
+    .note-digit {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: clamp(7px, 1.8vw, 10px);
+      line-height: 1;
+      color: #a3b1ff;
+    }
+    .note-digit.highlight-note {
+      color: #00f5d4;
+      font-weight: bold;
+    }
+
+    /* Custom Scrollbar inside modals */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0d0f29;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #384287;
+    }
+  </style>
+</head>
+<body class="flex items-center justify-center">
+
+  <!-- Animated Parallax Midnight Skyline Outside Train Window -->
+  <canvas id="skyline-canvas"></canvas>
+  <div class="window-overlay"></div>
+
+  <!-- Main Responsive Train Cabin Console -->
+  <main id="app-shell" class="cabin-console relative z-10 w-full h-full sm:h-auto sm:max-h-[95dvh] sm:w-[440px] md:w-[470px] flex flex-col justify-between p-2.5 sm:p-4 select-none">
+
+    <!-- Top Train Destination Sign & Utility Bar -->
+    <header class="flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-2 bg-[#0b0d24] border-2 border-[#2a326b] px-2.5 py-1.5 rounded">
+        <div class="flex items-center gap-2 min-w-0">
+          <!-- Pixel Train Icon SVG -->
+          <svg class="w-6 h-6 shrink-0" viewBox="0 0 16 16" shape-rendering="crispEdges">
+            <rect x="2" y="2" width="12" height="10" fill="#ff2a85"/>
+            <rect x="3" y="3" width="10" height="8" fill="#191d47"/>
+            <rect x="4" y="4" width="3" height="3" fill="#00f5d4"/>
+            <rect x="9" y="4" width="3" height="3" fill="#00f5d4"/>
+            <rect x="4" y="9" width="2" height="1" fill="#ffb703"/>
+            <rect x="10" y="9" width="2" height="1" fill="#ffb703"/>
+            <rect x="1" y="12" width="14" height="2" fill="#8b95c9"/>
+            <rect x="3" y="14" width="2" height="2" fill="#00f5d4"/>
+            <rect x="11" y="14" width="2" height="2" fill="#00f5d4"/>
+          </svg>
+          <div class="truncate">
+            <h1 class="font-pixel-title text-[10px] sm:text-xs text-[#00f5d4] tracking-wider truncate">
+              MIDNIGHT EXPRESS
+            </h1>
+            <div class="flex items-center gap-1.5 text-[10px] text-[#ffb703]">
+              <span class="inline-block w-1.5 h-1.5 bg-[#00f5d4] animate-pulse"></span>
+              <span id="line-badge">LOCAL STOP</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Top Action Buttons: Audio, Saves/Data, New Game -->
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button id="btn-audio" class="px-btn px-2 py-1.5 rounded text-[11px]" title="Toggle Train Synth Audio" aria-label="Toggle Audio">
+            <span id="audio-icon">SFX:OFF</span>
+          </button>
+          <button id="btn-saves" class="px-btn px-btn-amber px-2 py-1.5 rounded text-[11px]" title="Save / Export / Import JSON">
+            DATA
+          </button>
+          <button id="btn-new" class="px-btn px-btn-pink px-2 py-1.5 rounded text-[11px]" title="Select Line / New Puzzle">
+            NEW
+          </button>
+        </div>
+      </div>
+
+      <!-- Status Telemetry Strip: Mistakes, Streak, Timer, Pause -->
+      <div class="grid grid-cols-3 items-center bg-[#0e112e]/90 border border-[#2a326b] px-2.5 py-1 rounded text-[11px] sm:text-xs">
+        <div class="flex items-center gap-1.5">
+          <span class="text-[#8b95c9]">ERR:</span>
+          <span id="mistakes-display" class="text-[#ff2a85] font-bold">0/3</span>
+        </div>
+        <div class="text-center">
+          <span class="text-[#8b95c9]">RUN:</span>
+          <span id="streak-display" class="text-[#ffb703] font-bold">0</span>
+        </div>
+        <div class="flex items-center justify-end gap-2">
+          <span id="timer-display" class="text-[#00f5d4] font-bold tracking-wider">00:00</span>
+          <button id="btn-pause" class="px-btn px-1.5 py-0.5 rounded text-[10px]" title="Pause Train">
+            ||
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Center Board Container -->
+    <section class="relative my-auto py-1.5 flex items-center justify-center w-full">
+      <div class="relative w-full max-w-[min(86vw,48dvh)] sm:max-w-[385px] mx-auto">
+        <!-- 9x9 Sudoku Grid -->
+        <div id="sudoku-grid" class="sudoku-board rounded-sm" role="grid" aria-label="Sudoku Board"></div>
+
+        <!-- Pause Curtain Overlay -->
+        <div id="pause-overlay" class="hidden absolute inset-0 z-20 bg-[#0a0b1e]/95 border-3 border-[#ffb703] flex flex-col items-center justify-center p-4 text-center rounded-sm">
+          <div class="font-pixel-title text-xs sm:text-sm text-[#ffb703] mb-2">STATION HOLD</div>
+          <p class="text-xs text-[#8b95c9] mb-4">Train stopped at signal. Board hidden while paused.</p>
+          <button id="btn-resume" class="px-btn px-btn-cyan px-4 py-2.5 rounded text-xs font-bold">
+            RESUME JOURNEY
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Controls & 1-9 Neon Keypad -->
+    <footer class="flex flex-col gap-1.5 sm:gap-2">
+      <!-- Tool Bar: Undo, Erase, Notes Toggle, Hint -->
+      <div class="grid grid-cols-4 gap-1.5">
+        <button id="btn-undo" class="px-btn py-2 rounded flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs">
+          <span class="text-[#00f5d4] font-bold">&lt;&lt;</span>
+          <span>UNDO</span>
+        </button>
+        <button id="btn-erase" class="px-btn py-2 rounded flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs">
+          <span class="text-[#ff2a85] font-bold">CLR</span>
+          <span>ERASE</span>
+        </button>
+        <button id="btn-notes" class="px-btn py-2 rounded flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs">
+          <span id="notes-badge" class="text-[#8b95c9] font-bold">OFF</span>
+          <span>NOTES</span>
+        </button>
+        <button id="btn-hint" class="px-btn px-btn-amber py-2 rounded flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-xs">
+          <span id="hints-badge" class="text-[#ffd166] font-bold">3 LEFT</span>
+          <span>HINT</span>
+        </button>
+      </div>
+
+      <!-- 1-9 Number Pad with Remaining Digit Counter -->
+      <div id="numpad" class="grid grid-cols-9 gap-1 sm:gap-1.5"></div>
+    </footer>
+  </main>
+
+  <!-- Toast / Inline Notification Banner -->
+  <div id="toast-banner" class="fixed top-3 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-opacity duration-200 bg-[#0b0d24] border-2 border-[#00f5d4] px-3 py-1.5 rounded shadow-lg text-xs text-[#00f5d4] whitespace-nowrap">
+    STATUS OK
+  </div>
+
+  <!-- MODAL 1: New Game / Difficulty Selector -->
+  <div id="modal-new" class="hidden fixed inset-0 z-40 bg-[#060714]/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="cabin-console w-full max-w-sm p-4 rounded-lg border-2 border-[#00f5d4]">
+      <div class="flex items-center justify-between border-b border-[#2b336e] pb-2 mb-3">
+        <h2 class="font-pixel-title text-xs text-[#00f5d4]">SELECT TRAIN LINE</h2>
+        <button class="close-modal px-btn px-2 py-0.5 text-xs rounded">X</button>
+      </div>
+      <p class="text-xs text-[#8b95c9] mb-3">Choose your midnight route. Unique solution guaranteed.</p>
+      <div class="flex flex-col gap-2.5">
+        <button data-diff="easy" class="diff-select-btn px-btn px-btn-cyan p-3 rounded text-left flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-[#00f5d4]">LOCAL STOP (EASY)</div>
+            <div class="text-[11px] text-[#a7f3d0]">38 Clues &bull; Relaxed scenic ride</div>
+          </div>
+          <span class="text-xs">&gt;</span>
+        </button>
+        <button data-diff="medium" class="diff-select-btn px-btn px-btn-amber p-3 rounded text-left flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-[#ffb703]">EXPRESS LINE (MEDIUM)</div>
+            <div class="text-[11px] text-[#fde68a]">31 Clues &bull; Steady commuter pace</div>
+          </div>
+          <span class="text-xs">&gt;</span>
+        </button>
+        <button data-diff="hard" class="diff-select-btn px-btn px-btn-pink p-3 rounded text-left flex items-center justify-between">
+          <div>
+            <div class="text-xs font-bold text-[#ff2a85]">MIDNIGHT BULLET (HARD)</div>
+            <div class="text-[11px] text-[#fbcfe8]">25 Clues &bull; High-speed logic test</div>
+          </div>
+          <span class="text-xs">&gt;</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: PWA Storage, Export / Import JSON Save Files & Settings -->
+  <div id="modal-saves" class="hidden fixed inset-0 z-40 bg-[#060714]/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="cabin-console w-full max-w-md p-4 rounded-lg border-2 border-[#ffb703] max-h-[90dvh] overflow-y-auto">
+      <div class="flex items-center justify-between border-b border-[#2b336e] pb-2 mb-3">
+        <h2 class="font-pixel-title text-xs text-[#ffb703]">TRANSIT PASS &amp; SAVES</h2>
+        <button class="close-modal px-btn px-2 py-0.5 text-xs rounded">X</button>
+      </div>
+
+      <!-- Lifetime Stats Box -->
+      <div class="bg-[#0b0d24] border border-[#2a326b] p-2.5 rounded mb-3">
+        <div class="text-[10px] text-[#8b95c9] mb-1.5">PASSENGER RECORD (AUTO-SAVED LOCALLY)</div>
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="bg-[#131636] p-1.5 rounded">
+            <div id="stat-solved" class="text-sm font-bold text-[#00f5d4]">0</div>
+            <div class="text-[10px] text-[#8b95c9]">ARRIVALS</div>
+          </div>
+          <div class="bg-[#131636] p-1.5 rounded">
+            <div id="stat-streak" class="text-sm font-bold text-[#ffb703]">0</div>
+            <div class="text-[10px] text-[#8b95c9]">STREAK</div>
+          </div>
+          <div class="bg-[#131636] p-1.5 rounded">
+            <div id="stat-best" class="text-sm font-bold text-[#ff2a85]">--:--</div>
+            <div class="text-[10px] text-[#8b95c9]">BEST TIME</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Preferences Toggles -->
+      <div class="bg-[#0b0d24] border border-[#2a326b] p-2.5 rounded mb-3 flex flex-col gap-2 text-xs">
+        <div class="flex items-center justify-between">
+          <span>AUTO-CLEAR PEER NOTES</span>
+          <button id="toggle-autonotes" class="px-btn px-2 py-1 rounded text-[10px] text-[#00f5d4]">ON</button>
+        </div>
+        <div class="flex items-center justify-between">
+          <span>HIGHLIGHT MATCHING DIGITS</span>
+          <button id="toggle-highlight" class="px-btn px-2 py-1 rounded text-[10px] text-[#00f5d4]">ON</button>
+        </div>
+      </div>
+
+      <!-- JSON Export / Import Section -->
+      <div class="bg-[#0b0d24] border border-[#2a326b] p-2.5 rounded mb-3">
+        <div class="text-[10px] text-[#00f5d4] mb-1">JSON SAVE TRANSFER</div>
+        <p class="text-[11px] text-[#8b95c9] mb-2.5">
+          Backup your active train ride, board notes, and stats to a `.json` file or restore on another device.
+        </p>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-export-json" class="px-btn px-btn-cyan py-2.5 px-2 rounded text-[11px] font-bold text-center">
+            EXPORT .JSON
+          </button>
+          <label for="input-import-json" class="px-btn px-btn-amber py-2.5 px-2 rounded text-[11px] font-bold text-center cursor-pointer block">
+            IMPORT .JSON
+          </label>
+          <input id="input-import-json" type="file" accept=".json,application/json" class="hidden" />
+        </div>
+        <div id="import-feedback" class="text-[10px] mt-2 text-[#00f5d4] hidden"></div>
+      </div>
+
+      <!-- PWA Status & Danger Zone -->
+      <div class="flex items-center justify-between pt-1">
+        <span id="pwa-status-text" class="text-[10px] text-[#8b95c9]">PWA STORAGE: ACTIVE</span>
+        <button id="btn-reset-confirm" class="px-btn px-btn-pink px-2.5 py-1.5 rounded text-[10px]">
+          WIPE SAVE DATA
+        </button>
+      </div>
+      <div id="reset-confirm-box" class="hidden mt-2 p-2 bg-[#2b0b1e] border border-[#ff2a85] rounded flex items-center justify-between text-[11px]">
+        <span class="text-[#ff6eab]">Erase all stats &amp; board?</span>
+        <div class="flex gap-1.5">
+          <button id="btn-reset-yes" class="px-btn px-btn-pink px-2 py-1 rounded text-[10px]">YES</button>
+          <button id="btn-reset-no" class="px-btn px-2 py-1 rounded text-[10px]">NO</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Victory / Game Over Station Arrival Modal -->
+  <div id="modal-end" class="hidden fixed inset-0 z-40 bg-[#060714]/85 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="cabin-console w-full max-w-sm p-5 rounded-lg border-2 border-[#00f5d4] text-center">
+      <div id="end-badge" class="inline-block px-2.5 py-1 mb-2 rounded bg-[#0d3b49] border border-[#00f5d4] text-[10px] text-[#00f5d4]">
+        DESTINATION REACHED
+      </div>
+      <h2 id="end-title" class="font-pixel-title text-sm sm:text-base text-[#ffb703] mb-2">
+        ARRIVED AT STATION!
+      </h2>
+      <p id="end-subtitle" class="text-xs text-[#cbd5e1] mb-4">
+        Smooth midnight run. All grid sectors verified.
+      </p>
+
+      <div class="grid grid-cols-3 gap-2 bg-[#0b0d24] border border-[#2a326b] p-2.5 rounded mb-4 text-xs">
+        <div>
+          <div class="text-[10px] text-[#8b95c9]">LINE</div>
+          <div id="end-diff" class="font-bold text-[#ff2a85]">LOCAL</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#8b95c9]">TIME</div>
+          <div id="end-time" class="font-bold text-[#00f5d4]">00:00</div>
+        </div>
+        <div>
+          <div class="text-[10px] text-[#8b95c9]">STREAK</div>
+          <div id="end-streak" class="font-bold text-[#ffb703]">1</div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="btn-next-train" class="px-btn px-btn-cyan py-3 rounded text-xs font-bold">
+          BOARD NEXT TRAIN
+        </button>
+        <button id="btn-retry-train" class="hidden px-btn px-btn-amber py-2.5 rounded text-xs font-bold">
+          RETRY SAME ROUTE
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * =========================================================================
+     * 1. PWA MANIFEST & INLINE SERVICE WORKER REGISTRATION
+     * =========================================================================
+     */
+    (function setupPWA() {
+      try {
+        // Generate a crisp pixel train icon SVG data URI for PWA installation
+        const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" shape-rendering="crispEdges">
+          <rect width="64" height="64" fill="#0a0b1e"/>
+          <rect x="8" y="8" width="48" height="40" fill="#ff2a85"/>
+          <rect x="12" y="12" width="40" height="32" fill="#131636"/>
+          <rect x="16" y="16" width="12" height="12" fill="#00f5d4"/>
+          <rect x="36" y="16" width="12" height="12" fill="#00f5d4"/>
+          <rect x="16" y="36" width="8" height="4" fill="#ffb703"/>
+          <rect x="40" y="36" width="8" height="4" fill="#ffb703"/>
+          <rect x="4" y="48" width="56" height="6" fill="#8b95c9"/>
+          <rect x="12" y="54" width="8" height="6" fill="#00f5d4"/>
+          <rect x="44" y="54" width="8" height="6" fill="#00f5d4"/>
+        </svg>`;
+        const iconUrl = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(iconSvg);
+
+        const manifest = {
+          name: "Midnight Express: Pixel Neon Sudoku",
+          short_name: "NeonSudoku",
+          description: "Mobile-first pixel art Sudoku set on a midnight neon train ride.",
+          start_url: "./",
+          display: "standalone",
+          background_color: "#0a0b1e",
+          theme_color: "#0a0b1e",
+          icons: [
+            { src: iconUrl, sizes: "192x192", type: "image/svg+xml" },
+            { src: iconUrl, sizes: "512x512", type: "image/svg+xml" }
+          ]
+        };
+
+        const manifestBlob = new Blob([JSON.stringify(manifest)], { type: "application/manifest+json" });
+        const manifestURL = URL.createObjectURL(manifestBlob);
+        const link = document.createElement("link");
+        link.rel = "manifest";
+        link.href = manifestURL;
+        document.head.appendChild(link);
+
+        // Register lightweight offline cache Service Worker via Blob if supported
+        if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+          const swCode = `
+            const CACHE_NAME = 'midnight-express-sudoku-v1';
+            self.addEventListener('install', (e) => {
+              self.skipWaiting();
+            });
+            self.addEventListener('activate', (e) => {
+              e.waitUntil(self.clients.claim());
+            });
+            self.addEventListener('fetch', (e) => {
+              e.respondWith(
+                caches.match(e.request).then((cached) => {
+                  return cached || fetch(e.request).then((resp) => {
+                    if (resp && resp.status === 200 && e.request.method === 'GET') {
+                      const clone = resp.clone();
+                      caches.open(CACHE_NAME).then((cache) => cache.put(e.request, clone));
+                    }
+                    return resp;
+                  }).catch(() => cached);
+                })
+              );
+            });
+          `;
+          const swBlob = new Blob([swCode], { type: "application/javascript" });
+          const swUrl = URL.createObjectURL(swBlob);
+          navigator.serviceWorker.register(swUrl).catch(() => {
+            // Blob SW can be restricted in some sandboxed iframes; localStorage remains active
+          });
+        }
+      } catch (err) {
+        console.warn("PWA init fallback:", err);
+      }
+    })();
+
+    /**
+     * =========================================================================
+     * 2. SYNTHESIZED WEB AUDIO: LO-FI TRAIN RHYTHM, CHORDS & PIXEL SFX
+     * =========================================================================
+     */
+    class TrainAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = false;
+        this.loopTimer = null;
+        this.step = 0;
+        // Chill midnight synth progression (Fm9 -> Dbmaj7 -> Bbm7 -> C7sus4)
+        this.chords = [
+          [174.61, 207.65, 261.63, 311.13],
+          [138.59, 174.61, 207.65, 261.63],
+          [116.54, 138.59, 174.61, 207.65],
+          [130.81, 174.61, 196.00, 233.08]
+        ];
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      toggle() {
+        this.enabled = !this.enabled;
+        if (this.enabled) {
+          this.init();
+          this.startTrainLoop();
+          this.playBeep(523.25, 0.08, "square", 0.08);
+        } else {
+          this.stopTrainLoop();
+        }
+        return this.enabled;
+      }
+
+      playBeep(freq, duration = 0.07, type = "square", gainVal = 0.06, slideTo = null) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+
+        const now = this.ctx.currentTime;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now);
+        if (slideTo) {
+          osc.frequency.exponentialRampToValueAtTime(slideTo, now + duration);
+        }
+        gain.gain.setValueAtTime(gainVal, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + duration);
+      }
+
+      playRailClack(accent = false) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        const bufferSize = this.ctx.sampleRate * 0.045;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.35));
+        }
+
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = accent ? 420 : 290;
+        filter.Q.value = 3.5;
+
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(accent ? 0.055 : 0.03, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      playPadChord(freqs) {
+        if (!this.enabled || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        freqs.forEach((f) => {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = "triangle";
+          osc.frequency.setValueAtTime(f, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.018, now + 0.35);
+          gain.gain.exponentialRampToValueAtTime(0.0008, now + 2.3);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 2.35);
+        });
+      }
+
+      startTrainLoop() {
+        this.stopTrainLoop();
+        // Rhythmic "ka-chunk ... ka-chunk" rail track pulse every 300ms
+        this.loopTimer = setInterval(() => {
+          if (!this.enabled) return;
+          const beat = this.step % 8;
+          if (beat === 0 || beat === 1 || beat === 4 || beat === 5) {
+            this.playRailClack(beat === 0 || beat === 4);
+          }
+          if (beat === 0) {
+            const chordIdx = Math.floor(this.step / 8) % this.chords.length;
+            this.playPadChord(this.chords[chordIdx]);
+          }
+          this.step++;
+        }, 300);
+      }
+
+      stopTrainLoop() {
+        if (this.loopTimer) {
+          clearInterval(this.loopTimer);
+          this.loopTimer = null;
+        }
+      }
+
+      sfxSelect() { this.playBeep(660, 0.04, "square", 0.035); }
+      sfxPlace() { this.playBeep(523.25, 0.08, "triangle", 0.08, 783.99); }
+      sfxNote() { this.playBeep(880, 0.035, "sine", 0.04); }
+      sfxError() { this.playBeep(180, 0.18, "sawtooth", 0.08, 110); }
+      sfxHint() {
+        this.playBeep(587.33, 0.08, "square", 0.06);
+        setTimeout(() => this.playBeep(880, 0.14, "square", 0.06), 75);
+      }
+      sfxVictory() {
+        const notes = [523.25, 659.25, 783.99, 1046.5];
+        notes.forEach((n, idx) => {
+          setTimeout(() => this.playBeep(n, 0.18, "square", 0.07), idx * 110);
+        });
+      }
+    }
+
+    const audio = new TrainAudioEngine();
+
+    /**
+     * =========================================================================
+     * 3. PARALLAX PIXEL ART MIDNIGHT TRAIN WINDOW CANVAS
+     * =========================================================================
+     */
+    class MidnightSkylineRenderer {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext("2d");
+        this.pixelScale = 3; // Crisp chunky pixel aesthetic
+        this.w = 0;
+        this.h = 0;
+        this.stars = [];
+        this.farBuildings = [];
+        this.midBuildings = [];
+        this.nearBuildings = [];
+        this.rainDrops = [];
+        this.fireworks = [];
+        this.catenaryX = 0;
+        this.lastTime = 0;
+        this.celebrating = false;
+
+        this.resize();
+        window.addEventListener("resize", () => this.resize());
+      }
+
+      resize() {
+        this.w = Math.ceil(window.innerWidth / this.pixelScale);
+        this.h = Math.ceil(window.innerHeight / this.pixelScale);
+        this.canvas.width = this.w;
+        this.canvas.height = this.h;
+        this.initScene();
+      }
+
+      initScene() {
+        // Twinkling Stars
+        const starCount = Math.floor((this.w * this.h) / 550);
+        this.stars = Array.from({ length: starCount }, () => ({
+          x: Math.floor(Math.random() * this.w),
+          y: Math.floor(Math.random() * (this.h * 0.62)),
+          phase: Math.random() * Math.PI * 2,
+          color: Math.random() > 0.25 ? "#eef2ff" : "#00f5d4"
+        }));
+
+        // Generate 3 parallax layers of neon skyscrapers
+        this.farBuildings = this.generateCityStrip(this.w + 160, 18, 34, 0.28, 0.55, "#111538", ["#283275", "#00f5d4"]);
+        this.midBuildings = this.generateCityStrip(this.w + 200, 22, 42, 0.35, 0.72, "#0d102b", ["#ff2a85", "#ffb703", "#00f5d4"]);
+        this.nearBuildings = this.generateCityStrip(this.w + 260, 28, 54, 0.25, 0.85, "#080a1c", ["#00f5d4", "#ff2a85", "#c77dff"]);
+
+        // Subtle pixel rain / neon bokeh streaks
+        this.rainDrops = Array.from({ length: 45 }, () => ({
+          x: Math.random() * this.w,
+          y: Math.random() * this.h,
+          len: 3 + Math.floor(Math.random() * 5),
+          speed: 90 + Math.random() * 70
+        }));
+      }
+
+      generateCityStrip(totalWidth, minW, maxW, minHRatio, maxHRatio, baseColor, neonPalette) {
+        const list = [];
+        let cursorX = 0;
+        while (cursorX < totalWidth) {
+          const bw = minW + Math.floor(Math.random() * (maxW - minW));
+          const bh = Math.floor(this.h * (minHRatio + Math.random() * (maxHRatio - minHRatio)));
+          const accent = neonPalette[Math.floor(Math.random() * neonPalette.length)];
+          const hasSpire = Math.random() > 0.65;
+          const hasSign = Math.random() > 0.6;
+          const windows = [];
+
+          for (let wy = 6; wy < bh - 8; wy += 5) {
+            for (let wx = 3; wx < bw - 4; wx += 4) {
+              if (Math.random() > 0.62) {
+                windows.push({
+                  dx: wx,
+                  dy: wy,
+                  color: Math.random() > 0.2 ? "#ffb703" : accent
+                });
+              }
+            }
+          }
+
+          list.push({
+            x: cursorX,
+            w: bw,
+            h: bh,
+            color: baseColor,
+            accent,
+            hasSpire,
+            hasSign,
+            windows
+          });
+          cursorX += bw + Math.floor(Math.random() * 4);
+        }
+        return list;
+      }
+
+      triggerFireworks() {
+        this.celebrating = true;
+        for (let i = 0; i < 6; i++) {
+          setTimeout(() => this.spawnFirework(), i * 350);
+        }
+        setTimeout(() => { this.celebrating = false; }, 4500);
+      }
+
+      spawnFirework() {
+        const cx = this.w * (0.15 + Math.random() * 0.7);
+        const cy = this.h * (0.12 + Math.random() * 0.35);
+        const colors = ["#00f5d4", "#ff2a85", "#ffb703", "#c77dff"];
+        const color = colors[Math.floor(Math.random() * colors.length)];
+        for (let i = 0; i < 24; i++) {
+          const angle = (Math.PI * 2 * i) / 24;
+          const speed = 18 + Math.random() * 28;
+          this.fireworks.push({
+            x: cx,
+            y: cy,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1.0,
+            color
+          });
+        }
+      }
+
+      updateLayer(layer, speed, dt) {
+        let maxRight = 0;
+        for (const b of layer) {
+          b.x -= speed * dt;
+          if (b.x + b.w > maxRight) maxRight = b.x + b.w;
+        }
+        for (const b of layer) {
+          if (b.x + b.w < -10) {
+            b.x = maxRight + Math.floor(Math.random() * 4);
+            maxRight = b.x + b.w;
+          }
+        }
+      }
+
+      drawLayer(layer, groundY, drawWindows = true) {
+        const ctx = this.ctx;
+        for (const b of layer) {
+          const bx = Math.floor(b.x);
+          const by = Math.floor(groundY - b.h);
+          ctx.fillStyle = b.color;
+          ctx.fillRect(bx, by, b.w, b.h);
+
+          // Rooftop neon trim
+          ctx.fillStyle = b.accent;
+          ctx.fillRect(bx, by, b.w, 1);
+
+          if (b.hasSpire) {
+            const sx = bx + Math.floor(b.w / 2);
+            ctx.fillStyle = "#8b95c9";
+            ctx.fillRect(sx, by - 7, 1, 7);
+            ctx.fillStyle = "#ff2a85";
+            ctx.fillRect(sx, by - 8, 1, 1);
+          }
+
+          if (b.hasSign && b.w >= 24) {
+            ctx.fillStyle = b.accent;
+            ctx.fillRect(bx + 3, by + 4, 3, Math.min(12, b.h - 10));
+          }
+
+          if (drawWindows) {
+            for (const win of b.windows) {
+              ctx.fillStyle = win.color;
+              ctx.fillRect(bx + win.dx, by + win.dy, 2, 2);
+            }
+          }
+        }
+      }
+
+      render(timestamp) {
+        const dt = Math.min(0.05, (timestamp - this.lastTime) / 1000 || 0.016);
+        this.lastTime = timestamp;
+        const ctx = this.ctx;
+
+        // 1. Midnight Indigo Sky Gradient
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, this.h);
+        skyGrad.addColorStop(0, "#070817");
+        skyGrad.addColorStop(0.55, "#111438");
+        skyGrad.addColorStop(1, "#1e1645");
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, this.w, this.h);
+
+        // 2. Distant Twinkling Pixel Stars
+        for (const s of this.stars) {
+          const twinkle = Math.sin(timestamp * 0.003 + s.phase);
+          if (twinkle > -0.3) {
+            ctx.fillStyle = s.color;
+            ctx.fillRect(s.x, s.y, 1, 1);
+          }
+        }
+
+        // 3. Crescent Pixel Moon & Soft Glow
+        const moonX = Math.floor(this.w * 0.78);
+        const moonY = Math.floor(this.h * 0.16);
+        ctx.fillStyle = "rgba(255, 183, 3, 0.12)";
+        ctx.fillRect(moonX - 4, moonY - 4, 18, 18);
+        ctx.fillStyle = "#ffd166";
+        ctx.fillRect(moonX, moonY, 10, 10);
+        ctx.fillStyle = "#0b0d24";
+        ctx.fillRect(moonX + 3, moonY - 1, 8, 8);
+
+        // 4. Parallax City Layers
+        const groundY = Math.floor(this.h * 0.88);
+        this.updateLayer(this.farBuildings, 10, dt);
+        this.updateLayer(this.midBuildings, 24, dt);
+        this.updateLayer(this.nearBuildings, 52, dt);
+
+        this.drawLayer(this.farBuildings, groundY, false);
+        this.drawLayer(this.midBuildings, groundY, true);
+        this.drawLayer(this.nearBuildings, groundY, true);
+
+        // 5. Distant Neon River / Highway Reflection Strip
+        ctx.fillStyle = "#08091a";
+        ctx.fillRect(0, groundY, this.w, this.h - groundY);
+        ctx.fillStyle = "#00f5d4";
+        ctx.fillRect(0, groundY, this.w, 1);
+        ctx.fillStyle = "#ff2a85";
+        ctx.fillRect(0, groundY + 4, this.w, 1);
+
+        // 6. Fast Passing Overhead Electric Catenary Poles & Wires (Foreground Motion)
+        this.catenaryX -= 190 * dt;
+        const poleSpacing = 140;
+        if (this.catenaryX < -poleSpacing) this.catenaryX += poleSpacing;
+
+        // Catenary power lines
+        ctx.fillStyle = "rgba(139, 149, 201, 0.35)";
+        ctx.fillRect(0, Math.floor(this.h * 0.22), this.w, 1);
+        ctx.fillRect(0, Math.floor(this.h * 0.26), this.w, 1);
+
+        for (let px = Math.floor(this.catenaryX); px < this.w + poleSpacing; px += poleSpacing) {
+          ctx.fillStyle = "#1c224d";
+          ctx.fillRect(px, 0, 3, this.h);
+          ctx.fillStyle = "#00f5d4";
+          ctx.fillRect(px - 4, Math.floor(this.h * 0.22), 11, 2);
+        }
+
+        // 7. Diagonal Neon Rain / Speed Streaks
+        ctx.fillStyle = "rgba(0, 245, 212, 0.22)";
+        for (const r of this.rainDrops) {
+          r.x -= r.speed * 1.4 * dt;
+          r.y += r.speed * dt;
+          if (r.x < 0) r.x += this.w;
+          if (r.y > this.h) {
+            r.y = -5;
+            r.x = Math.random() * this.w;
+          }
+          ctx.fillRect(Math.floor(r.x), Math.floor(r.y), 2, 1);
+        }
+
+        // 8. Celebration Neon Fireworks
+        for (let i = this.fireworks.length - 1; i >= 0; i--) {
+          const p = this.fireworks[i];
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.vy += 18 * dt;
+          p.life -= dt * 0.85;
+          if (p.life <= 0) {
+            this.fireworks.splice(i, 1);
+          } else {
+            ctx.fillStyle = p.color;
+            ctx.fillRect(Math.floor(p.x), Math.floor(p.y), 2, 2);
+          }
+        }
+
+        requestAnimationFrame((t) => this.render(t));
+      }
+    }
+
+    /**
+     * =========================================================================
+     * 4. TRUE UNIQUE-SOLUTION SUDOKU GENERATOR & SOLVER ENGINE
+     * =========================================================================
+     */
+    const SudokuEngine = {
+      DIFFICULTY_CLUES: {
+        easy: 38,
+        medium: 31,
+        hard: 25
+      },
+
+      LABELS: {
+        easy: "LOCAL STOP",
+        medium: "EXPRESS LINE",
+        hard: "MIDNIGHT BULLET"
+      },
+
+      shuffle(arr) {
+        const a = [...arr];
+        for (let i = a.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [a[i], a[j]] = [a[j], a[i]];
+        }
+        return a;
+      },
+
+      isValid(board, row, col, num) {
+        for (let i = 0; i < 9; i++) {
+          if (board[row * 9 + i] === num) return false;
+          if (board[i * 9 + col] === num) return false;
+        }
+        const boxR = Math.floor(row / 3) * 3;
+        const boxC = Math.floor(col / 3) * 3;
+        for (let r = 0; r < 3; r++) {
+          for (let c = 0; c < 3; c++) {
+            if (board[(boxR + r) * 9 + (boxC + c)] === num) return false;
+          }
+        }
+        return true;
+      },
+
+      fillBoard(board) {
+        const emptyIdx = board.indexOf(0);
+        if (emptyIdx === -1) return true;
+
+        const row = Math.floor(emptyIdx / 9);
+        const col = emptyIdx % 9;
+        const nums = this.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+
+        for (const num of nums) {
+          if (this.isValid(board, row, col, num)) {
+            board[emptyIdx] = num;
+            if (this.fillBoard(board)) return true;
+            board[emptyIdx] = 0;
+          }
+        }
+        return false;
+      },
+
+      // Counts solutions up to `limit` (used to guarantee unique solution)
+      countSolutions(board, limit = 2) {
+        let count = 0;
+        const solve = (b) => {
+          if (count >= limit) return;
+          // MRV heuristic: pick empty cell with fewest candidates
+          let bestIdx = -1;
+          let bestCandidates = null;
+
+          for (let i = 0; i < 81; i++) {
+            if (b[i] === 0) {
+              const r = Math.floor(i / 9);
+              const c = i % 9;
+              const cands = [];
+              for (let n = 1; n <= 9; n++) {
+                if (this.isValid(b, r, c, n)) cands.push(n);
+              }
+              if (cands.length === 0) return;
+              if (!bestCandidates || cands.length < bestCandidates.length) {
+                bestCandidates = cands;
+                bestIdx = i;
+                if (cands.length === 1) break;
+              }
+            }
+          }
+
+          if (bestIdx === -1) {
+            count++;
+            return;
+          }
+
+          for (const n of bestCandidates) {
+            b[bestIdx] = n;
+            solve(b);
+            b[bestIdx] = 0;
+            if (count >= limit) return;
+          }
+        };
+
+        solve([...board]);
+        return count;
+      },
+
+      generate(difficulty = "easy") {
+        const solution = new Array(81).fill(0);
+        this.fillBoard(solution);
+
+        const puzzle = [...solution];
+        const targetClues = this.DIFFICULTY_CLUES[difficulty] || 38;
+        const indices = this.shuffle(Array.from({ length: 81 }, (_, i) => i));
+
+        let clues = 81;
+        for (const idx of indices) {
+          if (clues <= targetClues) break;
+          const backup = puzzle[idx];
+          puzzle[idx] = 0;
+
+          if (this.countSolutions(puzzle, 2) !== 1) {
+            puzzle[idx] = backup; // Restore if uniqueness breaks
+          } else {
+            clues--;
+          }
+        }
+
+        return { puzzle, solution };
+      }
+    };
+
+    /**
+     * =========================================================================
+     * 5. GAME STATE, LOCALSTORAGE PERSISTENCE & JSON EXPORT/IMPORT
+     * =========================================================================
+     */
+    const STORAGE_KEY = "midnight_express_sudoku_save_v1";
+
+    const DEFAULT_STATE = () => ({
+      version: 1,
+      difficulty: "easy",
+      puzzle: [],
+      solution: [],
+      board: [],
+      notes: Array.from({ length: 81 }, () => []),
+      history: [],
+      selectedIdx: 40,
+      notesMode: false,
+      mistakes: 0,
+      maxMistakes: 3,
+      hintsLeft: 3,
+      elapsedSeconds: 0,
+      isPaused: false,
+      isComplete: false,
+      isFailed: false,
+      settings: {
+        autoNotes: true,
+        highlightSame: true
+      },
+      stats: {
+        solved: 0,
+        streak: 0,
+        bestTimes: { easy: null, medium: null, hard: null }
+      }
+    });
+
+    let state = DEFAULT_STATE();
+    let timerInterval = null;
+
+    function saveToLocalStorage() {
+      try {
+        // Keep undo history bounded so localStorage stays compact
+        const compactState = {
+          ...state,
+          history: state.history.slice(-40)
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(compactState));
+      } catch (e) {
+        console.warn("LocalStorage save error:", e);
+      }
+    }
+
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        if (
+          parsed &&
+          Array.isArray(parsed.puzzle) &&
+          parsed.puzzle.length === 81 &&
+          Array.isArray(parsed.board) &&
+          parsed.board.length === 81 &&
+          Array.isArray(parsed.solution) &&
+          parsed.solution.length === 81
+        ) {
+          state = {
+            ...DEFAULT_STATE(),
+            ...parsed,
+            settings: { ...DEFAULT_STATE().settings, ...(parsed.settings || {}) },
+            stats: {
+              ...DEFAULT_STATE().stats,
+              ...(parsed.stats || {}),
+              bestTimes: { ...DEFAULT_STATE().stats.bestTimes, ...((parsed.stats && parsed.stats.bestTimes) || {}) }
+            }
+          };
+          // Ensure notes array is always 81 arrays
+          if (!Array.isArray(state.notes) || state.notes.length !== 81) {
+            state.notes = Array.from({ length: 81 }, () => []);
+          }
+          return true;
+        }
+      } catch (e) {
+        console.warn("Failed to parse saved game:", e);
+      }
+      return false;
+    }
+
+    function startNewPuzzle(difficulty = state.difficulty, preserveStats = true) {
+      const prevStats = preserveStats ? state.stats : DEFAULT_STATE().stats;
+      const prevSettings = state.settings;
+      const { puzzle, solution } = SudokuEngine.generate(difficulty);
+
+      state = {
+        ...DEFAULT_STATE(),
+        difficulty,
+        puzzle,
+        solution,
+        board: [...puzzle],
+        stats: prevStats,
+        settings: prevSettings
+      };
+
+      // Select first empty cell
+      const firstEmpty = state.board.indexOf(0);
+      state.selectedIdx = firstEmpty !== -1 ? firstEmpty : 40;
+
+      saveToLocalStorage();
+      renderAll();
+      startTimer();
+    }
+
+    /**
+     * =========================================================================
+     * 6. GAMEPLAY ACTIONS (INPUT, NOTES, UNDO, HINT, CHECK COMPLETION)
+     * =========================================================================
+     */
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60).toString().padStart(2, "0");
+      const s = (sec % 60).toString().padStart(2, "0");
+      return `${m}:${s}`;
+    }
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast-banner");
+      el.textContent = msg;
+      el.style.borderColor = isError ? "#ff2a85" : "#00f5d4";
+      el.style.color = isError ? "#ff6eab" : "#00f5d4";
+      el.style.opacity = "1";
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => {
+        el.style.opacity = "0";
+      }, 2200);
+    }
+
+    function pushHistory() {
+      state.history.push({
+        board: [...state.board],
+        notes: state.notes.map((n) => [...n])
+      });
+    }
+
+    function clearPeerNotes(idx, num) {
+      if (!state.settings.autoNotes) return;
+      const row = Math.floor(idx / 9);
+      const col = idx % 9;
+      const boxR = Math.floor(row / 3) * 3;
+      const boxC = Math.floor(col / 3) * 3;
+
+      for (let i = 0; i < 9; i++) {
+        // Row & Col
+        const rIdx = row * 9 + i;
+        const cIdx = i * 9 + col;
+        state.notes[rIdx] = state.notes[rIdx].filter((n) => n !== num);
+        state.notes[cIdx] = state.notes[cIdx].filter((n) => n !== num);
+      }
+      for (let r = 0; r < 3; r++) {
+        for (let c = 0; c < 3; c++) {
+          const bIdx = (boxR + r) * 9 + (boxC + c);
+          state.notes[bIdx] = state.notes[bIdx].filter((n) => n !== num);
+        }
+      }
+    }
+
+    function handleNumberInput(num) {
+      if (state.isPaused || state.isComplete || state.isFailed) return;
+      const idx = state.selectedIdx;
+      if (idx < 0 || idx > 80) return;
+
+      // Locked original clue
+      if (state.puzzle[idx] !== 0) {
+        audio.sfxSelect();
+        return;
+      }
+
+      if (state.notesMode) {
+        if (state.board[idx] !== 0) return;
+        pushHistory();
+        const cellNotes = state.notes[idx];
+        if (cellNotes.includes(num)) {
+          state.notes[idx] = cellNotes.filter((n) => n !== num);
+        } else {
+          state.notes[idx] = [...cellNotes, num].sort((a, b) => a - b);
+        }
+        audio.sfxNote();
+        saveToLocalStorage();
+        renderBoard();
+        return;
+      }
+
+      // Normal number placement
+      if (state.board[idx] === num) return;
+
+      pushHistory();
+      state.board[idx] = num;
+      state.notes[idx] = [];
+
+      if (num !== state.solution[idx]) {
+        state.mistakes++;
+        audio.sfxError();
+        showToast(`SIGNAL ERROR! (${state.mistakes}/${state.maxMistakes})`, true);
+
+        if (state.mistakes >= state.maxMistakes) {
+          state.isFailed = true;
+          state.stats.streak = 0;
+          saveToLocalStorage();
+          renderAll();
+          openEndModal(false);
+          return;
+        }
+      } else {
+        audio.sfxPlace();
+        clearPeerNotes(idx, num);
+        // Trigger subtle pop animation on cell
+        setTimeout(() => {
+          const cellEl = document.querySelector(`.sudoku-cell[data-idx="${idx}"] span`);
+          if (cellEl) cellEl.classList.add("val-pop");
+        }, 10);
+      }
+
+      saveToLocalStorage();
+      renderAll();
+      checkVictory();
+    }
+
+    function handleErase() {
+      if (state.isPaused || state.isComplete || state.isFailed) return;
+      const idx = state.selectedIdx;
+      if (state.puzzle[idx] !== 0) return;
+      if (state.board[idx] === 0 && state.notes[idx].length === 0) return;
+
+      pushHistory();
+      state.board[idx] = 0;
+      state.notes[idx] = [];
+      audio.sfxSelect();
+      saveToLocalStorage();
+      renderAll();
+    }
+
+    function handleUndo() {
+      if (state.isPaused || state.isComplete || state.isFailed) return;
+      if (state.history.length === 0) {
+        showToast("NOTHING TO UNDO");
+        return;
+      }
+      const prev = state.history.pop();
+      state.board = prev.board;
+      state.notes = prev.notes;
+      audio.sfxSelect();
+      saveToLocalStorage();
+      renderAll();
+    }
+
+    function handleHint() {
+      if (state.isPaused || state.isComplete || state.isFailed) return;
+      if (state.hintsLeft <= 0) {
+        showToast("NO CONDUCTOR HINTS LEFT", true);
+        return;
+      }
+
+      // Prefer selected cell if empty/wrong, otherwise pick a random unsolved cell
+      let targetIdx = state.selectedIdx;
+      if (state.board[targetIdx] === state.solution[targetIdx]) {
+        const candidates = [];
+        for (let i = 0; i < 81; i++) {
+          if (state.board[i] !== state.solution[i]) candidates.push(i);
+        }
+        if (candidates.length === 0) return;
+        targetIdx = candidates[Math.floor(Math.random() * candidates.length)];
+      }
+
+      pushHistory();
+      state.selectedIdx = targetIdx;
+      const correctVal = state.solution[targetIdx];
+      state.board[targetIdx] = correctVal;
+      state.notes[targetIdx] = [];
+      state.hintsLeft--;
+      clearPeerNotes(targetIdx, correctVal);
+
+      audio.sfxHint();
+      showToast(`CONDUCTOR HINT APPLIED (${state.hintsLeft} LEFT)`);
+      saveToLocalStorage();
+      renderAll();
+      checkVictory();
+    }
+
+    function checkVictory() {
+      for (let i = 0; i < 81; i++) {
+        if (state.board[i] !== state.solution[i]) return;
+      }
+
+      state.isComplete = true;
+      state.stats.solved++;
+      state.stats.streak++;
+
+      const diff = state.difficulty;
+      const prevBest = state.stats.bestTimes[diff];
+      if (prevBest === null || state.elapsedSeconds < prevBest) {
+        state.stats.bestTimes[diff] = state.elapsedSeconds;
+      }
+
+      saveToLocalStorage();
+      audio.sfxVictory();
+      skyline.triggerFireworks();
+      openEndModal(true);
+    }
+
+    /**
+     * =========================================================================
+     * 7. UI RENDERING & EVENT WIRING
+     * =========================================================================
+     */
+    const gridEl = document.getElementById("sudoku-grid");
+    const numpadEl = document.getElementById("numpad");
+
+    function buildGridDOM() {
+      gridEl.innerHTML = "";
+      for (let i = 0; i < 81; i++) {
+        const r = Math.floor(i / 9);
+        const c = i % 9;
+        const cell = document.createElement("div");
+        cell.className = "sudoku-cell";
+        cell.dataset.idx = i;
+        cell.dataset.row = r;
+        cell.dataset.col = c;
+        cell.setAttribute("role", "gridcell");
+        cell.addEventListener("click", () => {
+          if (state.isPaused) return;
+          state.selectedIdx = i;
+          audio.sfxSelect();
+          saveToLocalStorage();
+          renderBoard();
+        });
+        gridEl.appendChild(cell);
+      }
+    }
+
+    function buildNumpadDOM() {
+      numpadEl.innerHTML = "";
+      for (let n = 1; n <= 9; n++) {
+        const btn = document.createElement("button");
+        btn.className = "px-btn py-2 sm:py-2.5 rounded flex flex-col items-center justify-center leading-none";
+        btn.dataset.num = n;
+        btn.innerHTML = `
+          <span class="text-sm sm:text-base font-bold text-[#eef2ff]">${n}</span>
+          <span class="num-rem text-[9px] text-[#00f5d4] mt-0.5">9</span>
+        `;
+        btn.addEventListener("click", () => handleNumberInput(n));
+        numpadEl.appendChild(btn);
+      }
+    }
+
+    function renderBoard() {
+      const selIdx = state.selectedIdx;
+      const selRow = Math.floor(selIdx / 9);
+      const selCol = selIdx % 9;
+      const selBoxR = Math.floor(selRow / 3);
+      const selBoxC = Math.floor(selCol / 3);
+      const selVal = state.board[selIdx];
+
+      const cells = gridEl.children;
+      for (let i = 0; i < 81; i++) {
+        const cell = cells[i];
+        const r = Math.floor(i / 9);
+        const c = i % 9;
+        const val = state.board[i];
+        const isGiven = state.puzzle[i] !== 0;
+        const isWrong = val !== 0 && val !== state.solution[i];
+
+        cell.classList.remove("cell-selected", "cell-peer", "cell-same-num", "cell-error");
+
+        if (i === selIdx) {
+          cell.classList.add("cell-selected");
+        } else {
+          const sameBox = Math.floor(r / 3) === selBoxR && Math.floor(c / 3) === selBoxC;
+          if (r === selRow || c === selCol || sameBox) {
+            cell.classList.add("cell-peer");
+          }
+          if (state.settings.highlightSame && selVal !== 0 && val === selVal) {
+            cell.classList.add("cell-same-num");
+          }
+        }
+
+        if (isWrong) {
+          cell.classList.add("cell-error");
+        }
+
+        if (val !== 0) {
+          const colorClass = isGiven
+            ? "text-[#eef2ff] font-bold"
+            : isWrong
+              ? "text-[#ff2a85] font-bold"
+              : "text-[#00f5d4] font-bold";
+          cell.innerHTML = `<span class="text-base sm:text-xl leading-none ${colorClass}">${val}</span>`;
+        } else {
+          const notes = state.notes[i];
+          if (notes && notes.length > 0) {
+            let html = `<div class="notes-grid">`;
+            for (let n = 1; n <= 9; n++) {
+              const active = notes.includes(n);
+              const isMatch = active && state.settings.highlightSame && selVal === n;
+              html += `<span class="note-digit ${isMatch ? "highlight-note" : ""}">${active ? n : ""}</span>`;
+            }
+            html += `</div>`;
+            cell.innerHTML = html;
+          } else {
+            cell.innerHTML = "";
+          }
+        }
+      }
+    }
+
+    function renderNumpad() {
+      const counts = new Array(10).fill(0);
+      for (let i = 0; i < 81; i++) {
+        const v = state.board[i];
+        if (v >= 1 && v <= 9 && v === state.solution[i]) {
+          counts[v]++;
+        }
+      }
+
+      const buttons = numpadEl.children;
+      for (let n = 1; n <= 9; n++) {
+        const btn = buttons[n - 1];
+        const rem = Math.max(0, 9 - counts[n]);
+        const remSpan = btn.querySelector(".num-rem");
+        remSpan.textContent = rem === 0 ? "OK" : rem;
+        btn.style.opacity = rem === 0 && !state.notesMode ? "0.4" : "1";
+      }
+    }
+
+    function renderHUD() {
+      document.getElementById("line-badge").textContent = SudokuEngine.LABELS[state.difficulty] || "LOCAL STOP";
+      document.getElementById("mistakes-display").textContent = `${state.mistakes}/${state.maxMistakes}`;
+      document.getElementById("streak-display").textContent = state.stats.streak;
+      document.getElementById("timer-display").textContent = formatTime(state.elapsedSeconds);
+      document.getElementById("hints-badge").textContent = `${state.hintsLeft} LEFT`;
+
+      const notesBtn = document.getElementById("btn-notes");
+      const notesBadge = document.getElementById("notes-badge");
+      if (state.notesMode) {
+        notesBtn.classList.add("px-btn-cyan");
+        notesBadge.textContent = "ON";
+        notesBadge.className = "text-[#00f5d4] font-bold";
+      } else {
+        notesBtn.classList.remove("px-btn-cyan");
+        notesBadge.textContent = "OFF";
+        notesBadge.className = "text-[#8b95c9] font-bold";
+      }
+
+      const pauseOverlay = document.getElementById("pause-overlay");
+      if (state.isPaused) {
+        pauseOverlay.classList.remove("hidden");
+      } else {
+        pauseOverlay.classList.add("hidden");
+      }
+    }
+
+    function renderAll() {
+      renderHUD();
+      renderBoard();
+      renderNumpad();
+    }
+
+    function startTimer() {
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        if (!state.isPaused && !state.isComplete && !state.isFailed && document.visibilityState === "visible") {
+          state.elapsedSeconds++;
+          document.getElementById("timer-display").textContent = formatTime(state.elapsedSeconds);
+          if (state.elapsedSeconds % 5 === 0) {
+            saveToLocalStorage();
+          }
+        }
+      }, 1000);
+    }
+
+    /**
+     * =========================================================================
+     * 8. MODALS, JSON EXPORT / IMPORT & KEYBOARD CONTROLS
+     * =========================================================================
+     */
+    function closeAllModals() {
+      document.getElementById("modal-new").classList.add("hidden");
+      document.getElementById("modal-saves").classList.add("hidden");
+      document.getElementById("modal-end").classList.add("hidden");
+    }
+
+    function openSavesModal() {
+      document.getElementById("stat-solved").textContent = state.stats.solved;
+      document.getElementById("stat-streak").textContent = state.stats.streak;
+
+      const best = state.stats.bestTimes[state.difficulty];
+      document.getElementById("stat-best").textContent = best !== null ? formatTime(best) : "--:--";
+
+      document.getElementById("toggle-autonotes").textContent = state.settings.autoNotes ? "ON" : "OFF";
+      document.getElementById("toggle-highlight").textContent = state.settings.highlightSame ? "ON" : "OFF";
+      document.getElementById("import-feedback").classList.add("hidden");
+      document.getElementById("reset-confirm-box").classList.add("hidden");
+
+      document.getElementById("modal-saves").classList.remove("hidden");
+    }
+
+    function openEndModal(won) {
+      const badge = document.getElementById("end-badge");
+      const title = document.getElementById("end-title");
+      const subtitle = document.getElementById("end-subtitle");
+      const retryBtn = document.getElementById("btn-retry-train");
+
+      document.getElementById("end-diff").textContent = state.difficulty.toUpperCase();
+      document.getElementById("end-time").textContent = formatTime(state.elapsedSeconds);
+      document.getElementById("end-streak").textContent = state.stats.streak;
+
+      if (won) {
+        badge.textContent = "DESTINATION REACHED";
+        badge.className = "inline-block px-2.5 py-1 mb-2 rounded bg-[#0d3b49] border border-[#00f5d4] text-[10px] text-[#00f5d4]";
+        title.textContent = "ARRIVED AT STATION!";
+        title.style.color = "#ffb703";
+        subtitle.textContent = "Smooth midnight run. All 9 sectors verified.";
+        retryBtn.classList.add("hidden");
+      } else {
+        badge.textContent = "EMERGENCY BRAKE";
+        badge.className = "inline-block px-2.5 py-1 mb-2 rounded bg-[#421134] border border-[#ff2a85] text-[10px] text-[#ff6eab]";
+        title.textContent = "SIGNAL DERAILED";
+        title.style.color = "#ff2a85";
+        subtitle.textContent = "Maximum signal errors reached on this line.";
+        retryBtn.classList.remove("hidden");
+      }
+
+      document.getElementById("modal-end").classList.remove("hidden");
+    }
+
+    // Export Save JSON
+    document.getElementById("btn-export-json").addEventListener("click", () => {
+      try {
+        const exportPayload = {
+          app: "MidnightExpressSudoku",
+          exportedAt: new Date().toISOString(),
+          saveData: state
+        };
+        const blob = new Blob([JSON.stringify(exportPayload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        const dateTag = new Date().toISOString().slice(0, 10);
+        a.href = url;
+        a.download = `midnight-sudoku-${state.difficulty}-${dateTag}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        audio.sfxHint();
+        showToast("SAVE FILE EXPORTED (.JSON)");
+      } catch (err) {
+        showToast("EXPORT FAILED", true);
+      }
+    });
+
+    // Import Save JSON
+    document.getElementById("input-import-json").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const feedback = document.getElementById("import-feedback");
+      const reader = new FileReader();
+      reader.onload = (evt) => {
+        try {
+          const parsed = JSON.parse(evt.target.result);
+          const candidate = parsed.saveData ? parsed.saveData : parsed;
+
+          // Validate structural integrity
+          if (
+            !candidate ||
+            !Array.isArray(candidate.puzzle) || candidate.puzzle.length !== 81 ||
+            !Array.isArray(candidate.board) || candidate.board.length !== 81 ||
+            !Array.isArray(candidate.solution) || candidate.solution.length !== 81
+          ) {
+            throw new Error("Invalid Sudoku JSON structure");
+          }
+
+          state = {
+            ...DEFAULT_STATE(),
+            ...candidate,
+            isPaused: false,
+            settings: { ...DEFAULT_STATE().settings, ...(candidate.settings || {}) },
+            stats: {
+              ...DEFAULT_STATE().stats,
+              ...(candidate.stats || {}),
+              bestTimes: { ...DEFAULT_STATE().stats.bestTimes, ...((candidate.stats && candidate.stats.bestTimes) || {}) }
+            }
+          };
+
+          if (!Array.isArray(state.notes) || state.notes.length !== 81) {
+            state.notes = Array.from({ length: 81 }, () => []);
+          }
+
+          saveToLocalStorage();
+          renderAll();
+          startTimer();
+
+          feedback.textContent = "SAVE RESTORED SUCCESSFULLY!";
+          feedback.style.color = "#00f5d4";
+          feedback.classList.remove("hidden");
+          audio.sfxVictory();
+          showToast("TRANSIT SAVE IMPORTED");
+        } catch (err) {
+          feedback.textContent = "INVALID SAVE FILE FORMAT";
+          feedback.style.color = "#ff2a85";
+          feedback.classList.remove("hidden");
+          audio.sfxError();
+        } finally {
+          e.target.value = "";
+        }
+      };
+      reader.readAsText(file);
+    });
+
+    // Wire UI Buttons
+    document.getElementById("btn-audio").addEventListener("click", () => {
+      const on = audio.toggle();
+      const btn = document.getElementById("btn-audio");
+      const icon = document.getElementById("audio-icon");
+      icon.textContent = on ? "SFX:ON" : "SFX:OFF";
+      if (on) btn.classList.add("px-btn-cyan");
+      else btn.classList.remove("px-btn-cyan");
+    });
+
+    document.getElementById("btn-new").addEventListener("click", () => {
+      audio.sfxSelect();
+      document.getElementById("modal-new").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-saves").addEventListener("click", () => {
+      audio.sfxSelect();
+      openSavesModal();
+    });
+
+    document.querySelectorAll(".close-modal").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        audio.sfxSelect();
+        closeAllModals();
+      });
+    });
+
+    document.querySelectorAll(".diff-select-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const diff = btn.dataset.diff;
+        audio.sfxPlace();
+        closeAllModals();
+        startNewPuzzle(diff, true);
+        showToast(`BOARDING ${SudokuEngine.LABELS[diff]}`);
+      });
+    });
+
+    document.getElementById("btn-pause").addEventListener("click", () => {
+      if (state.isComplete || state.isFailed) return;
+      state.isPaused = !state.isPaused;
+      audio.sfxSelect();
+      saveToLocalStorage();
+      renderHUD();
+    });
+
+    document.getElementById("btn-resume").addEventListener("click", () => {
+      state.isPaused = false;
+      audio.sfxSelect();
+      saveToLocalStorage();
+      renderHUD();
+    });
+
+    document.getElementById("btn-undo").addEventListener("click", handleUndo);
+    document.getElementById("btn-erase").addEventListener("click", handleErase);
+    document.getElementById("btn-hint").addEventListener("click", handleHint);
+
+    document.getElementById("btn-notes").addEventListener("click", () => {
+      state.notesMode = !state.notesMode;
+      audio.sfxSelect();
+      saveToLocalStorage();
+      renderHUD();
+      renderNumpad();
+    });
+
+    document.getElementById("toggle-autonotes").addEventListener("click", (e) => {
+      state.settings.autoNotes = !state.settings.autoNotes;
+      e.target.textContent = state.settings.autoNotes ? "ON" : "OFF";
+      audio.sfxSelect();
+      saveToLocalStorage();
+    });
+
+    document.getElementById("toggle-highlight").addEventListener("click", (e) => {
+      state.settings.highlightSame = !state.settings.highlightSame;
+      e.target.textContent = state.settings.highlightSame ? "ON" : "OFF";
+      audio.sfxSelect();
+      saveToLocalStorage();
+      renderBoard();
+    });
+
+    document.getElementById("btn-reset-confirm").addEventListener("click", () => {
+      document.getElementById("reset-confirm-box").classList.remove("hidden");
+    });
+
+    document.getElementById("btn-reset-no").addEventListener("click", () => {
+      document.getElementById("reset-confirm-box").classList.add("hidden");
+    });
+
+    document.getElementById("btn-reset-yes").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      closeAllModals();
+      startNewPuzzle("easy", false);
+      showToast("ALL SAVE DATA WIPED");
+    });
+
+    document.getElementById("btn-next-train").addEventListener("click", () => {
+      closeAllModals();
+      startNewPuzzle(state.difficulty, true);
+    });
+
+    document.getElementById("btn-retry-train").addEventListener("click", () => {
+      closeAllModals();
+      state.board = [...state.puzzle];
+      state.notes = Array.from({ length: 81 }, () => []);
+      state.history = [];
+      state.mistakes = 0;
+      state.hintsLeft = 3;
+      state.elapsedSeconds = 0;
+      state.isFailed = false;
+      state.isComplete = false;
+      saveToLocalStorage();
+      renderAll();
+    });
+
+    // Keyboard Support for Desktop Play
+    window.addEventListener("keydown", (e) => {
+      if (state.isPaused) return;
+      if (e.key >= "1" && e.key <= "9") {
+        handleNumberInput(parseInt(e.key, 10));
+      } else if (e.key === "Backspace" || e.key === "Delete" || e.key === "0") {
+        handleErase();
+      } else if (e.key.toLowerCase() === "n") {
+        state.notesMode = !state.notesMode;
+        renderHUD();
+        renderNumpad();
+      } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") {
+        e.preventDefault();
+        handleUndo();
+      } else if (e.key.startsWith("Arrow")) {
+        e.preventDefault();
+        let r = Math.floor(state.selectedIdx / 9);
+        let c = state.selectedIdx % 9;
+        if (e.key === "ArrowUp") r = (r + 8) % 9;
+        if (e.key === "ArrowDown") r = (r + 1) % 9;
+        if (e.key === "ArrowLeft") c = (c + 8) % 9;
+        if (e.key === "ArrowRight") c = (c + 1) % 9;
+        state.selectedIdx = r * 9 + c;
+        audio.sfxSelect();
+        renderBoard();
+      }
+    });
+
+    /**
+     * =========================================================================
+     * 9. BOOTSTRAP APPLICATION
+     * =========================================================================
+     */
+    const skyline = new MidnightSkylineRenderer(document.getElementById("skyline-canvas"));
+
+    window.onload = function () {
+      requestAnimationFrame((t) => skyline.render(t));
+      buildGridDOM();
+      buildNumpadDOM();
+
+      const resumed = loadFromLocalStorage();
+      if (resumed) {
+        state.isPaused = false;
+        renderAll();
+        startTimer();
+        showToast("RESUMED MIDNIGHT RIDE");
+      } else {
+        startNewPuzzle("easy", false);
+      }
+    };
+  </script>
+</body>
+</html>
